@@ -45,10 +45,10 @@ function RosettesRow({ count, color, topRim = false }) {
 
 /**
  * Large 3D-style 3-tier pastel birthday cake with piped rosettes, colorful sprinkles,
- * glowing candle aura, and letter candles placed across each tier:
- * - Top tier: POOJA
- * - Second (middle) tier: BIRTHDAY
- * - Bottom tier: HAPPY
+ * glowing candle aura, and big stylish letter candles placed top-to-bottom:
+ * - First (Top tier): HAPPY
+ * - Second (Middle tier): BIRTHDAY
+ * - Last (Bottom tier): POOJA
  */
 export default function BirthdayCake({ candlesLit }) {
   const cakeRef = useRef(null);
@@ -103,12 +103,12 @@ export default function BirthdayCake({ candlesLit }) {
     <div ref={cakeRef} className="cake-stage">
       <div ref={auraRef} className="candle-ambient-glow" aria-hidden="true" />
 
-      {/* Top Tier Candles: POOJA */}
+      {/* First (Top) Tier Candles: HAPPY */}
       <CandleFlames
-        word="POOJA"
+        word="HAPPY"
         topColor="#fff4cb"
-        bottomColor="#ff8cc2"
-        className="candle-word-row--pooja candle-word-row--top-crown"
+        bottomColor="#ffb7d5"
+        className="candle-word-row--happy candle-word-row--top-crown"
         isLit={candlesLit}
       />
 
@@ -147,7 +147,7 @@ export default function BirthdayCake({ candlesLit }) {
           <RosettesRow count={10} color="#ffe3f0" />
         </div>
 
-        {/* Bottom Pastel Lavender-Blue Tier with HAPPY Candles */}
+        {/* Last (Bottom) Pastel Lavender-Blue Tier with POOJA Candles */}
         <div className="cake-tier cake-tier--bottom">
           {BOTTOM_SPRINKLES.map((dot, idx) => (
             <span
@@ -158,10 +158,10 @@ export default function BirthdayCake({ candlesLit }) {
             />
           ))}
           <CandleFlames
-            word="HAPPY"
-            topColor="#fff1c9"
-            bottomColor="#ffb7d5"
-            className="candle-word-row--tier candle-word-row--happy"
+            word="POOJA"
+            topColor="#fff4cb"
+            bottomColor="#ff8cc2"
+            className="candle-word-row--tier candle-word-row--pooja"
             isLit={candlesLit}
           />
           <RosettesRow count={12} color="#ffc9e2" />
