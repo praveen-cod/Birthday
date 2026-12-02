@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 
-const MAX_PLAYBACK_SECONDS = 30;
+const DEFAULT_DURATION_SECONDS = 30;
 const TARGET_VOLUME = 0.85;
 const AUDIO_SRC = '/assets/Yen%20Endral%20Un%20Pirantha%20Naal.mp3';
 
@@ -51,13 +51,13 @@ function formatSeconds(sec) {
 
 /**
  * Reusable 4-photo scrapbook gallery with GSAP center-burst reveal animation,
- * integrated 30-second birthday melody player + visualizer, and bottom-right continue CTA.
+ * continuous looping birthday melody player + visualizer, and bottom-right continue CTA.
  */
 export default function PhotoGallery({ photos = POOJA_PHOTOS, onContinue }) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [autoplayBlocked, setAutoplayBlocked] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
-  const [effectiveDuration, setEffectiveDuration] = useState(MAX_PLAYBACK_SECONDS);
+  const [effectiveDuration, setEffectiveDuration] = useState(DEFAULT_DURATION_SECONDS);
 
   const pageRef = useRef(null);
   const headerRef = useRef(null);
@@ -70,7 +70,6 @@ export default function PhotoGallery({ photos = POOJA_PHOTOS, onContinue }) {
 
   const audioRef = useRef(null);
   const fadeIntervalRef = useRef(null);
-  const stoppedAtCapRef = useRef(false);
 
   const clearFadeInterval = useCallback(() => {
     if (fadeIntervalRef.current) {
@@ -101,57 +100,30 @@ export default function PhotoGallery({ photos = POOJA_PHOTOS, onContinue }) {
     [clearFadeInterval]
   );
 
-  // Initialize HTML Audio API & attempt autoplay once on mount
+  // Initialize HTML Audio API in infinite loop mode & attempt autoplay on mount
   useEffect(() => {
     const audio = new Audio(AUDIO_SRC);
     audio.preload = 'auto';
+    audio.loop = true;
     audio.volume = 0;
     audioRef.current = audio;
 
     let isMounted = true;
-    let isFadingOut = false;
 
     const handleLoadedMetadata = () => {
       if (!isMounted) return;
       if (Number.isFinite(audio.duration) && audio.duration > 0) {
-        setEffectiveDuration(Math.min(audio.duration, MAX_PLAYBACK_SECONDS));
+        setEffectiveDuration(audio.duration);
       }
     };
 
     const handleTimeUpdate = () => {
       if (!isMounted) return;
-      const cap =
-        Number.isFinite(audio.duration) && audio.duration > 0
-          ? Math.min(audio.duration, MAX_PLAYBACK_SECONDS)
-          : MAX_PLAYBACK_SECONDS;
-
-      setCurrentTime(Math.min(audio.currentTime, cap));
-
-      // Smooth fade-out 1.6s before the 30-second cap (when track >= 30s)
-      if (cap >= MAX_PLAYBACK_SECONDS && audio.currentTime >= MAX_PLAYBACK_SECONDS - 1.6 && !isFadingOut) {
-        isFadingOut = true;
-        fadeAudioVolume(audio, audio.volume, 0, 1400);
-      }
-
-      if (audio.currentTime >= MAX_PLAYBACK_SECONDS && !stoppedAtCapRef.current) {
-        stoppedAtCapRef.current = true;
-        clearFadeInterval();
-        audio.pause();
-        audio.volume = 0;
-        setIsPlaying(false);
-        setCurrentTime(cap);
-      }
-    };
-
-    const handleEnded = () => {
-      if (!isMounted) return;
-      clearFadeInterval();
-      setIsPlaying(false);
+      setCurrentTime(audio.currentTime);
     };
 
     audio.addEventListener('loadedmetadata', handleLoadedMetadata);
     audio.addEventListener('timeupdate', handleTimeUpdate);
-    audio.addEventListener('ended', handleEnded);
 
     // Attempt autoplay as soon as gallery opens
     audio
@@ -176,7 +148,6 @@ export default function PhotoGallery({ photos = POOJA_PHOTOS, onContinue }) {
       clearFadeInterval();
       audio.removeEventListener('loadedmetadata', handleLoadedMetadata);
       audio.removeEventListener('timeupdate', handleTimeUpdate);
-      audio.removeEventListener('ended', handleEnded);
       audio.pause();
       audio.currentTime = 0;
       audio.src = '';
@@ -194,13 +165,7 @@ export default function PhotoGallery({ photos = POOJA_PHOTOS, onContinue }) {
       return;
     }
 
-    // If audio reached the 30s cap or ended naturally, start cleanly from 0
-    if (stoppedAtCapRef.current || audio.ended || audio.currentTime >= effectiveDuration - 0.15) {
-      audio.currentTime = 0;
-      stoppedAtCapRef.current = false;
-      setCurrentTime(0);
-    }
-
+    audio.loop = true;
     audio
       .play()
       .then(() => {
