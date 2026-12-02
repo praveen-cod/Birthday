@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import gsap from 'gsap';
+import countdownMusic from '../assets/audio/countdown-music.mp3';
 import BirthdayCake from '../components/BirthdayCake';
 import ConfettiCelebration from '../components/ConfettiCelebration';
 import Countdown from '../components/Countdown';
 
 /**
  * Page 3: Interactive Birthday Cake Countdown (15 -> 0), simultaneous candle blowout
- * with smoke wisps, celebration blast, and smooth transition to Page 4 (Photo Gallery).
+ * with smoke wisps, celebration blast, background countdown music (no visible player),
+ * and smooth transition to Page 4 (Photo Gallery).
  */
 export default function CelebrationPage() {
   const navigate = useNavigate();
@@ -22,6 +24,90 @@ export default function CelebrationPage() {
   const celebrationCardRef = useRef(null);
   const sequenceTlRef = useRef(null);
   const hasNavigatedRef = useRef(false);
+  const audioRef = useRef(null);
+  const fadeIntervalRef = useRef(null);
+
+  const clearFade = useCallback(() => {
+    if (fadeIntervalRef.current) {
+      clearInterval(fadeIntervalRef.current);
+      fadeIntervalRef.current = null;
+    }
+  }, []);
+
+  const rampVolume = useCallback(
+    (audio, fromVol, toVol, durationMs, onDone) => {
+      clearFade();
+      const steps = Math.max(1, Math.round(durationMs / 40));
+      let step = 0;
+      audio.volume = Math.max(0, Math.min(1, fromVol));
+
+      fadeIntervalRef.current = setInterval(() => {
+        step += 1;
+        const t = Math.min(1, step / steps);
+        audio.volume = Math.max(0, Math.min(1, fromVol + (toVol - fromVol) * t));
+        if (t >= 1) {
+          clearFade();
+          onDone?.();
+        }
+      }, 40);
+    },
+    [clearFade]
+  );
+
+  // Play silent-UI background countdown music automatically on mount
+  useEffect(() => {
+    const audio = new Audio(countdownMusic);
+    audio.preload = 'auto';
+    audio.loop = false;
+    audio.volume = 0;
+    audioRef.current = audio;
+
+    let isMounted = true;
+    let interactionBound = false;
+
+    const removeInteractionListeners = () => {
+      if (!interactionBound) return;
+      interactionBound = false;
+      window.removeEventListener('pointerdown', resumeOnFirstGesture);
+      window.removeEventListener('keydown', resumeOnFirstGesture);
+    };
+
+    const startPlayback = () => {
+      if (!isMounted) return;
+      audio
+        .play()
+        .then(() => {
+          if (!isMounted) {
+            audio.pause();
+            return;
+          }
+          removeInteractionListeners();
+          rampVolume(audio, 0, 0.85, 900);
+        })
+        .catch(() => {
+          // If direct visit blocked autoplay, start smoothly on first user interaction
+          if (!isMounted || interactionBound) return;
+          interactionBound = true;
+          window.addEventListener('pointerdown', resumeOnFirstGesture, { passive: true });
+          window.addEventListener('keydown', resumeOnFirstGesture, { passive: true });
+        });
+    };
+
+    function resumeOnFirstGesture() {
+      startPlayback();
+    }
+
+    startPlayback();
+
+    return () => {
+      isMounted = false;
+      removeInteractionListeners();
+      clearFade();
+      audio.pause();
+      audio.currentTime = 0;
+      audio.src = '';
+    };
+  }, [clearFade, rampVolume]);
 
   // Initial page header entrance
   useEffect(() => {
@@ -64,8 +150,13 @@ export default function CelebrationPage() {
   const navigateOnce = useCallback(() => {
     if (hasNavigatedRef.current) return;
     hasNavigatedRef.current = true;
+    clearFade();
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+    }
     navigate('/gallery');
-  }, [navigate]);
+  }, [clearFade, navigate]);
 
   const handleCountdownComplete = useCallback(() => {
     if (sequenceTlRef.current) return;
@@ -111,7 +202,18 @@ export default function CelebrationPage() {
         null,
         1.8
       )
-      // 3. Hold celebration message, then smoothly fade out and transition to Page 4
+      // 3. Gently fade out countdown music just before transitioning to Page 4
+      .call(
+        () => {
+          const audio = audioRef.current;
+          if (audio && !audio.paused) {
+            rampVolume(audio, audio.volume, 0, 650);
+          }
+        },
+        null,
+        5.55
+      )
+      // 4. Hold celebration message, then smoothly fade out and transition to Page 4
       .to(
         contentRef.current,
         {
@@ -124,7 +226,7 @@ export default function CelebrationPage() {
         },
         5.6
       );
-  }, [navigateOnce]);
+  }, [navigateOnce, rampVolume]);
 
   return (
     <main ref={pageRef} className="cake-page">
