@@ -2063,18 +2063,31 @@ body {
   gap: clamp(4px, 1.1vw, 8px);
 }
 
-.candle-word-row--happy {
-  z-index: 1;
+.candle-word-row--top-crown {
+  position: relative;
+  z-index: 9;
   margin-bottom: -10px;
+}
+
+.candle-word-row--tier {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9;
 }
 
 .candle-word-row--birthday {
-  z-index: 2;
-  margin-bottom: -10px;
+  bottom: 10px;
+  gap: clamp(3px, 0.9vw, 6px);
+}
+
+.candle-word-row--happy {
+  bottom: 12px;
+  gap: clamp(5px, 1.4vw, 10px);
 }
 
 .candle-word-row--pooja {
-  z-index: 3;
+  z-index: 9;
 }
 
 .letter-candle {
@@ -2237,8 +2250,8 @@ body {
 
 /* Middle Pastel Pink Tier */
 .cake-tier--mid {
-  width: clamp(238px, 60vw, 314px);
-  height: clamp(64px, 13vw, 80px);
+  width: clamp(246px, 64vw, 330px);
+  height: clamp(72px, 14vw, 90px);
   margin-top: -8px;
   background: linear-gradient(180deg, #ffd4e7 0%, #f8a9cc 62%, #ea90b9 100%);
   border: 1.5px solid rgba(255, 232, 243, 0.9);
@@ -2258,8 +2271,8 @@ body {
 
 /* Bottom Pastel Lavender-Blue Tier */
 .cake-tier--bottom {
-  width: clamp(296px, 76vw, 396px);
-  height: clamp(74px, 15vw, 94px);
+  width: clamp(304px, 78vw, 412px);
+  height: clamp(82px, 16vw, 104px);
   margin-top: -8px;
   background: linear-gradient(180deg, #dad4ff 0%, #b7c4f6 58%, #9cadec 100%);
   border: 1.5px solid rgba(242, 240, 255, 0.9);

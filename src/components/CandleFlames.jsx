@@ -1,40 +1,22 @@
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 
-const CANDLE_ROWS = [
-  {
-    id: 'happy',
-    className: 'candle-word-row candle-word-row--happy',
-    letters: ['H', 'A', 'P', 'P', 'Y'],
-    topColor: '#fff1c9',
-    bottomColor: '#ffb7d5',
-  },
-  {
-    id: 'birthday',
-    className: 'candle-word-row candle-word-row--birthday',
-    letters: ['B', 'I', 'R', 'T', 'H', 'D', 'A', 'Y'],
-    topColor: '#ffe8d6',
-    bottomColor: '#d4b8ff',
-  },
-  {
-    id: 'pooja',
-    className: 'candle-word-row candle-word-row--pooja',
-    letters: ['P', 'O', 'O', 'J', 'A'],
-    topColor: '#fff4cb',
-    bottomColor: '#ff8cc2',
-  },
-];
-
 /**
- * Renders lit letter candles spelling "HAPPY BIRTHDAY POOJA" with GSAP flame
- * flickering and simultaneous blowout + rising smoke wisps when isLit becomes false.
+ * Reusable lit letter-candle row for a cake tier with GSAP flame flickering
+ * and simultaneous blowout + rising smoke wisps when isLit becomes false.
  */
-export default function CandleFlames({ isLit }) {
-  const clusterRef = useRef(null);
+export default function CandleFlames({
+  word,
+  topColor = '#fff1c9',
+  bottomColor = '#ffb7d5',
+  className = '',
+  isLit,
+}) {
+  const rowRef = useRef(null);
   const wasLitRef = useRef(isLit);
 
   useEffect(() => {
-    const container = clusterRef.current;
+    const container = rowRef.current;
     if (!container) return undefined;
 
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -80,7 +62,6 @@ export default function CandleFlames({ isLit }) {
         if (prefersReducedMotion) {
           gsap.set([flames, halos], { opacity: 0, scale: 0 });
         } else {
-          // Extinguish all candle flames simultaneously
           gsap.to(flames, {
             scaleY: 0.15,
             scaleX: 0.4,
@@ -96,7 +77,6 @@ export default function CandleFlames({ isLit }) {
             ease: 'power2.out',
           });
 
-          // Release gentle smoke wisps rising from every wick
           smokes.forEach((smoke, idx) => {
             gsap.fromTo(
               smoke,
@@ -114,7 +94,7 @@ export default function CandleFlames({ isLit }) {
           });
         }
       }
-    }, clusterRef);
+    }, rowRef);
 
     wasLitRef.current = isLit;
     return () => ctx.revert();
@@ -122,31 +102,27 @@ export default function CandleFlames({ isLit }) {
 
   return (
     <div
-      ref={clusterRef}
-      className="candles-cluster"
-      aria-label="Lit birthday candles spelling HAPPY BIRTHDAY POOJA"
+      ref={rowRef}
+      className={`candle-word-row ${className}`}
+      aria-label={`Lit birthday candles spelling ${word}`}
     >
-      {CANDLE_ROWS.map((row) => (
-        <div key={row.id} className={row.className}>
-          {row.letters.map((letter, idx) => (
-            <div key={`${row.id}-${idx}`} className="letter-candle">
-              <div className="candle-flame-box" aria-hidden="true">
-                <div className="candle-flame-halo" />
-                <div className="candle-flame" />
-                <div className="candle-smoke" />
-              </div>
-              <div className="candle-wick" aria-hidden="true" />
-              <div
-                className="candle-letter-body"
-                style={{
-                  '--candle-top': row.topColor,
-                  '--candle-bottom': row.bottomColor,
-                }}
-              >
-                {letter}
-              </div>
-            </div>
-          ))}
+      {word.split('').map((letter, idx) => (
+        <div key={`${word}-${idx}`} className="letter-candle">
+          <div className="candle-flame-box" aria-hidden="true">
+            <div className="candle-flame-halo" />
+            <div className="candle-flame" />
+            <div className="candle-smoke" />
+          </div>
+          <div className="candle-wick" aria-hidden="true" />
+          <div
+            className="candle-letter-body"
+            style={{
+              '--candle-top': topColor,
+              '--candle-bottom': bottomColor,
+            }}
+          >
+            {letter}
+          </div>
         </div>
       ))}
     </div>
