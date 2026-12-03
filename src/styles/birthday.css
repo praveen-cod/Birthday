@@ -3742,6 +3742,8 @@ body {
   line-height: 1.78;
   color: #4f2f4c;
   font-weight: 500;
+  text-align: justify;
+  text-justify: inter-word;
 }
 
 /* Final Exit Button */

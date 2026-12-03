@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import donationBgm from '../assets/audio/donation-bgm.mp3';
-import donationPhoto1 from '../assets/donate/donation-1.png';
-import donationPhoto2 from '../assets/donate/donation-2.png';
+import donationPhoto1 from '../assets/donate/donation-1.webp';
+import donationPhoto2 from '../assets/donate/donation-2.webp';
 
 const DONATION_PHOTOS = [
   {
@@ -20,7 +20,7 @@ const DONATION_PHOTOS = [
 ];
 
 const DONATION_MESSAGE =
-  'On your special day, I wanted to do something meaningful in your name. Instead of celebrating only with wishes and gifts, I chose to share happiness by donating food to two orphan children. Their smiles made this day even more special. This little act of kindness is my birthday gift to you, Pooja. May your life always be filled with happiness, love, and countless reasons to smile. Happy Birthday once again! ❤️';
+  'On your special day, I wanted to do something meaningful in your name. Instead of celebrating only with wishes and gifts, I chose to share happiness by donating food to two homeless people. Their smiles made this day even more special. This little act of kindness is my birthday gift to you, Pooja. May your life always be filled with happiness, love, and countless reasons to smile. Happy Birthday once again! ❤️';
 
 const BURST_COLORS = ['#ff5c9e', '#ffb8d6', '#c59bf7', '#ffe299', '#ffffff'];
 
