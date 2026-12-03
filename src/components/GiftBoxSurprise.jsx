@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
+import donationBgm from '../assets/audio/donation-bgm.mp3';
 import donationPhoto1 from '../assets/donate/donation-1.png';
 import donationPhoto2 from '../assets/donate/donation-2.png';
 
@@ -39,6 +40,66 @@ export default function GiftBoxSurprise({ onExit }) {
   const lidGroupRef = useRef(null);
   const revealedRef = useRef(null);
   const burstLayerRef = useRef(null);
+  const audioRef = useRef(null);
+  const fadeIntervalRef = useRef(null);
+
+  const clearFade = useCallback(() => {
+    if (fadeIntervalRef.current) {
+      clearInterval(fadeIntervalRef.current);
+      fadeIntervalRef.current = null;
+    }
+  }, []);
+
+  const rampVolume = useCallback(
+    (audio, fromVol, toVol, durationMs, onDone) => {
+      clearFade();
+      const steps = Math.max(1, Math.round(durationMs / 40));
+      let step = 0;
+      audio.volume = Math.max(0, Math.min(1, fromVol));
+
+      fadeIntervalRef.current = setInterval(() => {
+        step += 1;
+        const t = Math.min(1, step / steps);
+        audio.volume = Math.max(0, Math.min(1, fromVol + (toVol - fromVol) * t));
+        if (t >= 1) {
+          clearFade();
+          onDone?.();
+        }
+      }, 40);
+    },
+    [clearFade]
+  );
+
+  // Silent-UI infinite looping background music until Exit is clicked or unmounted
+  useEffect(() => {
+    const audio = new Audio(donationBgm);
+    audio.preload = 'auto';
+    audio.loop = true;
+    audio.volume = 0;
+    audioRef.current = audio;
+
+    let isMounted = true;
+    audio
+      .play()
+      .then(() => {
+        if (!isMounted) {
+          audio.pause();
+          return;
+        }
+        rampVolume(audio, 0, 0.85, 1000);
+      })
+      .catch(() => {
+        // Will start on gift-box tap if direct page load blocked autoplay
+      });
+
+    return () => {
+      isMounted = false;
+      clearFade();
+      audio.pause();
+      audio.currentTime = 0;
+      audio.src = '';
+    };
+  }, [clearFade, rampVolume]);
 
   const launchGiftBurst = useCallback(() => {
     const layer = burstLayerRef.current;
@@ -258,12 +319,39 @@ export default function GiftBoxSurprise({ onExit }) {
   const handleOpenGift = () => {
     if (boxState !== 'closed') return;
     setBoxState('opening');
+
+    const audio = audioRef.current;
+    if (audio && audio.paused) {
+      audio.loop = true;
+      audio
+        .play()
+        .then(() => {
+          rampVolume(audio, 0, 0.85, 900);
+        })
+        .catch(() => {
+          // Ignore playback errors in restricted environments
+        });
+    }
   };
 
   const handleExitClick = () => {
+    const audio = audioRef.current;
+    const stopAudioAndExit = () => {
+      clearFade();
+      if (audio) {
+        audio.pause();
+        audio.currentTime = 0;
+      }
+      onExit();
+    };
+
+    if (audio && !audio.paused) {
+      rampVolume(audio, audio.volume, 0, 350);
+    }
+
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReducedMotion || !pageRef.current) {
-      onExit();
+      stopAudioAndExit();
       return;
     }
 
@@ -272,7 +360,7 @@ export default function GiftBoxSurprise({ onExit }) {
       scale: 0.97,
       duration: 0.4,
       ease: 'power2.in',
-      onComplete: onExit,
+      onComplete: stopAudioAndExit,
     });
   };
 
