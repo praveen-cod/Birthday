@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
+import letterBgm from '../assets/audio/letter-bgm.mp3';
 
 const LETTER_PARAGRAPHS = [
   'Hi pooja first of all whish you Happy Birthday pooja.',
@@ -64,6 +65,51 @@ export default function EnvelopeLetter({ onContinue }) {
 
   const idleTlRef = useRef(null);
   const openTlRef = useRef(null);
+  const audioRef = useRef(null);
+  const fadeIntervalRef = useRef(null);
+
+  const clearFade = useCallback(() => {
+    if (fadeIntervalRef.current) {
+      clearInterval(fadeIntervalRef.current);
+      fadeIntervalRef.current = null;
+    }
+  }, []);
+
+  const rampVolume = useCallback(
+    (audio, fromVol, toVol, durationMs, onDone) => {
+      clearFade();
+      const steps = Math.max(1, Math.round(durationMs / 40));
+      let step = 0;
+      audio.volume = Math.max(0, Math.min(1, fromVol));
+
+      fadeIntervalRef.current = setInterval(() => {
+        step += 1;
+        const t = Math.min(1, step / steps);
+        audio.volume = Math.max(0, Math.min(1, fromVol + (toVol - fromVol) * t));
+        if (t >= 1) {
+          clearFade();
+          onDone?.();
+        }
+      }, 40);
+    },
+    [clearFade]
+  );
+
+  // Prepare silent-UI looping letter BGM on mount and clean up on unmount
+  useEffect(() => {
+    const audio = new Audio(letterBgm);
+    audio.preload = 'auto';
+    audio.loop = true;
+    audio.volume = 0;
+    audioRef.current = audio;
+
+    return () => {
+      clearFade();
+      audio.pause();
+      audio.currentTime = 0;
+      audio.src = '';
+    };
+  }, [clearFade]);
 
   // Initial entrance + gentle bouncing animation for the closed envelope
   useEffect(() => {
@@ -279,6 +325,21 @@ export default function EnvelopeLetter({ onContinue }) {
     if (stage !== 'closed') return;
     setStage('opening');
 
+    // Start infinite looping letter BGM immediately on tap (no visible play button)
+    const audio = audioRef.current;
+    if (audio) {
+      audio.loop = true;
+      audio.currentTime = 0;
+      audio
+        .play()
+        .then(() => {
+          rampVolume(audio, 0, 0.85, 900);
+        })
+        .catch(() => {
+          // Ignore playback rejections in restricted environments
+        });
+    }
+
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReducedMotion) {
       setStage('open');
@@ -359,9 +420,23 @@ export default function EnvelopeLetter({ onContinue }) {
   };
 
   const handleContinueClick = () => {
+    const audio = audioRef.current;
+    const stopAudioAndContinue = () => {
+      clearFade();
+      if (audio) {
+        audio.pause();
+        audio.currentTime = 0;
+      }
+      onContinue();
+    };
+
+    if (audio && !audio.paused) {
+      rampVolume(audio, audio.volume, 0, 320);
+    }
+
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReducedMotion || !letterStageRef.current) {
-      onContinue();
+      stopAudioAndContinue();
       return;
     }
 
@@ -371,7 +446,7 @@ export default function EnvelopeLetter({ onContinue }) {
       scale: 0.97,
       duration: 0.36,
       ease: 'power2.in',
-      onComplete: onContinue,
+      onComplete: stopAudioAndContinue,
     });
   };
 
